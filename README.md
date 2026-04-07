@@ -1,61 +1,50 @@
-# Text to Indian Sign Language
+# Text to Indian Sign Language (ISL)
 
-A Summer project that will translate your text to Indian sign Language animations
+A summer project that translates English text into Indian Sign Language animations.
 
-# Demo
-![demo](demo.gif)
+## 🚀 Quick Start (Recommended for Neel)
 
-## Tech used
+To get everything running without manual setup, use Docker and Git LFS:
 
-- Python
-- Flask 
-- Javascript
-- [Stanza](https://stanfordnlp.github.io/stanza/)
-- [Nltk](https://www.nltk.org/)
-- [Stanford Parser](https://nlp.stanford.edu/software/lex-parser.shtml)
-- [SIGML](https://vh.cmp.uea.ac.uk/index.php/SiGML)
+1. **Install [Git LFS](https://git-lfs.com/)** (Crucial if this is your first time cloning).
+2. **Clone the project**:
+   ```bash
+   git clone <your-repo-url>
+   cd text_to_isl
+   git lfs pull  # Ensures the 350MB language model is downloaded
+   ```
+3. **Start with Docker**:
+   ```bash
+   docker compose build
+   docker compose up
+   ```
+4. **Access the UI**: Go to [http://localhost:8080](http://localhost:8080)
 
+---
 
-## UPDATE 26th Feb 2024
- I have added a dockerfile, now you can run this project in docker without worrying about errors.
- Steps:
- - Download docker and start it
- - run 
- ```sh 
- docker compose build 
- docker compose up
- ```
- - Now it should be running. 
- - you can access the project on localhost:8080 when running with docker
-## UPDATE
-Stanford Parser is no longer accessible so please download this [zip](https://drive.google.com/file/d/1lEafb759ZbA33VNvwZOr0fznhtC4Kf4P/view)
-and paste it where your main.py is.
-And set JAVA_HOME environment variable and add %JAVA_HOME%\bin in your path variable 
-refer [this](https://github.com/shoebham/text_to_isl/issues/11) for more clarity.
+## 🛠 Features & Tech Stack
+- **Languages**: Python, Javascript
+- **Back-end**: Flask
+- **NLP Tools**: [Stanza](https://stanfordnlp.github.io/stanza/), [NLTK](https://www.nltk.org/), [Stanford Parser](https://nlp.stanford.edu/software/lex-parser.shtml)
+- **Animation**: [SIGML](https://vh.cmp.uea.ac.uk/index.php/SiGML) / [CWA Signing Avatars](https://vh.cmp.uea.ac.uk/index.php/CWA_Signing_Avatars)
 
+## 📦 Local Installation (Manual)
+If you prefer not to use Docker:
+1. Ensure **Java** is installed and `JAVA_HOME` is set.
+2. Install dependencies:
+   ```bash
+   pip install -r requirements.txt
+   pip install spacy
+   ```
+3. Run the application:
+   ```bash
+   python main.py
+   ```
+4. Access at `http://127.0.0.1:5000/`.
 
-## Installation
-This project needs flask and python to run.
+## 📝 Important Notes
+- **SIGML Accuracy**: The animations depend on pre-made SIGML files which may not be 100% linguistically accurate for all ISL variations.
+- **Stanford Parser**: The parser model is managed via Git LFS. If you run into errors about missing files, double-check that you ran `git lfs pull`.
 
-Install the dependencies and start the server.
-
-```sh
-pip install -r requirements.txt
-pip install spacy
-python main.py
-```
-
-
-After running ```main.py``` stanford parser will be downloaded 
-you may run into some errors related to classpath of java, google them they shouldn't be so hard to fix 
-Open the browser and go to http://127.0.0.1:5000/  and see the project in action.
-
-## NOTE
-The project uses SIGML files for animating the words and they may not be accurate as making SIGML through HamNoSys is a long and tedious task and whoever made the sigml files which this project uses may not be accurate. 
-
-## Credits
-Word reordering and stanford parser download logic: -  https://github.com/sahilkhoslaa/AudioToSignLanguageConverter
-
-https://github.com/human-divanshu/Text-to-Sign-Language
-
-SIGML player: - https://vh.cmp.uea.ac.uk/index.php/CWA_Signing_Avatars
+---
+*Credits for word reordering logic: [sahilkhoslaa/AudioToSignLanguageConverter](https://github.com/sahilkhoslaa/AudioToSignLanguageConverter)*

@@ -56,7 +56,14 @@ let sub =  document.getElementById('submit');
   sub.addEventListener('click',()=>
   {
 
-    let input =  document.getElementById('text').value;
+    let input =  document.getElementById('text').value.trim();
+    if (!input) return;
+    
+    // Trigger visual feedback if not already triggered by form submit
+    if (window.showProcessingOrb) {
+        window.showProcessingOrb(input);
+    }
+    
     console.log("INPUT is ",input);
 
     // ajax request to get the response from flask in json and play the words
@@ -66,12 +73,14 @@ let sub =  document.getElementById('submit');
           data:{text:input},
           success: function(res)
           {
+            if (window.hideProcessingOrb) window.hideProcessingOrb();
             convert_json_to_arr(res);
             play_each_word();
             display_isl_text(res);
           },
           error: function(xhr)
           {
+            if (window.hideProcessingOrb) window.hideProcessingOrb();
             console.log(xhr);
           }
       });
@@ -91,8 +100,8 @@ function display_isl_text(words)
   function display_curr_word(word)
   {
       let p = document.querySelector(".curr_word_playing");
-      p.textContent=word;
-      p.style="color:Red; font-size:24px;font-decoration:bold;";
+      p.textContent = word;
+      // Removed inline styles that were overwriting the premium CSS theme
   }
 
   // displays error message if some error is there
@@ -100,8 +109,8 @@ function display_isl_text(words)
   {
    
     let p = document.querySelector(".curr_word_playing");
-    p.textContent="Some error occurred (Probably Sigml file of the word/letter is not proper)";
-    p.style="color:Red; font-size:24px;font-decoration:bold;";
+    p.textContent="NEURAL OFFSET: SIGML ERROR";
+    // p.style="color:Red; font-size:24px;font-decoration:bold;";
   }
 
 // converts the returned  json to array

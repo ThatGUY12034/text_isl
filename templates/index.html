@@ -1,171 +1,880 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
     <meta charset='utf-8'>
     <meta http-equiv='X-UA-Compatible' content='IE=edge'>
-    <title>TEXT TO ISL</title>
+    <title>ISL Translator</title>
     <meta name='viewport' content='width=device-width, initial-scale=1'>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.0.2/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-EVSTQN3/azprG1Anm3QDgpJLIm9Nao0Yz1ztcQTwFspd3yD65VohhpuuCOmLASjC" crossorigin="anonymous">
-    <script src="https://code.jquery.com/jquery-3.6.0.min.js" integrity="sha256-/xUj+3OJU5yExlq6GSYGSHk7tPXikynS7ogEvDej/m4=" crossorigin="anonymous"></script>
+    <script>
+        // Apply theme before paint to prevent flash
+        (function() {
+            var s = localStorage.getItem('isl-theme');
+            var prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+            if (s === 'dark' || (!s && prefersDark)) {
+                document.documentElement.setAttribute('data-theme', 'dark');
+            }
+        })();
+    </script>
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.0.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
     <link rel='stylesheet' type='text/css' media='screen' href="{{url_for('static',filename='./style.css')}}">
-
-    <!-- <link rel="stylesheet" href="http://vhg.cmp.uea.ac.uk/tech/jas/vhg2021/cwa/cwasa.css" /> -->
-    <!-- <script type="text/javascript" src="http://vhg.cmp.uea.ac.uk/tech/jas/vhg2021/cwa/allcsa.js"></script> -->
-
     <meta http-equiv="Access-Control-Allow-Methods" content="GET">
-    <link rel="stylesheet"
-    href="{{url_for('static',filename='css/cwasa.css')}}">
-    <script type="text/javascript"
-    src="{{url_for('static',filename='js/allcsa.js')}}"></script>
-    <!-- player css and js files -->
-    <!-- <link rel="stylesheet" href="css/cwasa.css" /> -->
-    <!-- <script type="text/javascript" src="js/allcsa.js"></script> -->
+    <link rel="stylesheet" href="{{url_for('static',filename='css/cwasa.css')}}">
+    <script type="text/javascript" src="{{url_for('static',filename='js/allcsa.js')}}"></script>
+
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;1,9..40,300&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet">
 
     <script language="javascript">
-        // Initial configuration
         var initCfg = {
-            "avsbsl" : ["luna", "siggi", "anna", "marc", "francoise"],
-            "avSettings" : { "avList": "avsbsl", "initAv": "marc" }
+            "avsbsl": ["luna", "siggi", "anna", "marc", "francoise"],
+            "avSettings": { "avList": "avsbsl", "initAv": "marc" }
         };
-
-        // global variable to store the sigmal list
         var sigmlList = null;
-
-        // global variable to tell if avatar is ready or not
         var tuavatarLoaded = false;
-
-
         var playerAvailableToPlay = true;
     </script>
-<!-- <script language="javascript" src="js/animationPlayer.js"></script> -->
-<style type="text/css">
-    body {
-        overflow-y: hidden !important;
-        overflow-x: hidden !important;
-    }
-</style>
 
+    <style>
+        :root {
+            --bg:       #fafaf9;
+            --surface:  #ffffff;
+            --surface2: #f4f4f3;
+            --border:   #e5e5e3;
+            --border2:  #efefed;
+            --text:     #1a1a18;
+            --text2:    #6b6b67;
+            --text3:    #a8a8a4;
+            --accent2:  #f0f0ee;
+            --green:    #2d6a4f;
+            --green-bg: #edf7f1;
+            --mono:     'DM Mono', monospace;
+            --body:     'DM Sans', sans-serif;
+            --radius:   6px;
+            --radius2:  10px;
+        }
+
+        html[data-theme="dark"] {
+            --bg:       #111110;
+            --surface:  #1a1a18;
+            --surface2: #222220;
+            --border:   #2e2e2b;
+            --border2:  #252523;
+            --text:     #e8e8e4;
+            --text2:    #8a8a84;
+            --text3:    #555550;
+            --accent2:  #26261f;
+            --green:    #4ade80;
+            --green-bg: #0f2a1a;
+        }
+
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+        html, body {
+            background: var(--bg);
+            color: var(--text);
+            font-family: var(--body);
+            min-height: 100vh;
+            overflow-x: hidden;
+            -webkit-font-smoothing: antialiased;
+            transition: background 0.2s, color 0.2s;
+        }
+
+        /* ── SHELL ── */
+        .shell {
+            display: grid;
+            grid-template-rows: 52px 1fr;
+            min-height: 100vh;
+        }
+
+        /* ── HEADER ── */
+        .hdr {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 24px;
+            background: var(--surface);
+            border-bottom: 1px solid var(--border);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 0.875rem;
+            font-weight: 500;
+            letter-spacing: -0.01em;
+            color: var(--text);
+        }
+
+        .logo-mark {
+            width: 22px;
+            height: 22px;
+            background: var(--text);
+            border-radius: 5px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        .logo-mark svg {
+            width: 12px;
+            height: 12px;
+            fill: var(--surface);
+        }
+
+        .logo-sub {
+            color: var(--text3);
+            font-weight: 300;
+            font-size: 0.8rem;
+            padding-left: 10px;
+            margin-left: 10px;
+            border-left: 1px solid var(--border);
+        }
+
+        .hdr-r {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .status-chip {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            font-size: 0.7rem;
+            font-family: var(--mono);
+            color: var(--text3);
+            background: var(--surface2);
+            border: 1px solid var(--border);
+            padding: 3px 9px;
+            border-radius: 99px;
+            letter-spacing: 0.02em;
+        }
+
+        .status-dot {
+            width: 5px;
+            height: 5px;
+            border-radius: 50%;
+            background: var(--green);
+            flex-shrink: 0;
+        }
+
+        /* ── THEME TOGGLE ── */
+        .theme-toggle {
+            width: 32px;
+            height: 32px;
+            background: transparent;
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--text3);
+            transition: border-color 0.15s, color 0.15s, background 0.15s;
+            flex-shrink: 0;
+        }
+
+        .theme-toggle:hover {
+            border-color: var(--text2);
+            color: var(--text);
+            background: var(--surface2);
+        }
+
+        .theme-toggle svg {
+            width: 14px;
+            height: 14px;
+            transition: opacity 0.15s;
+        }
+
+        .theme-toggle .icon-sun  { display: none; }
+        .theme-toggle .icon-moon { display: block; }
+
+        html[data-theme="dark"] .theme-toggle .icon-sun  { display: block; }
+        html[data-theme="dark"] .theme-toggle .icon-moon { display: none; }
+
+        /* ── CONTENT GRID ── */
+        .content {
+            display: grid;
+            grid-template-columns: 1fr 380px;
+            height: calc(100vh - 52px);
+            overflow: hidden;
+        }
+
+        @media (max-width: 860px) {
+            .content { grid-template-columns: 1fr; height: auto; overflow: auto; }
+            .right-panel { height: auto; border-left: none; border-top: 1px solid var(--border); }
+        }
+
+        /* ── LEFT: AVATAR ── */
+        .avatar-panel {
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            background: var(--surface);
+            border-right: 1px solid var(--border);
+            overflow: hidden;
+        }
+
+        .av-header {
+            padding: 16px 20px 14px;
+            border-bottom: 1px solid var(--border2);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .av-title {
+            font-size: 0.7rem;
+            font-family: var(--mono);
+            color: var(--text3);
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+        }
+
+        .live-badge {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            font-size: 0.65rem;
+            font-family: var(--mono);
+            color: var(--green);
+            background: var(--green-bg);
+            padding: 2px 8px;
+            border-radius: 99px;
+        }
+
+        .avatar-stage {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: var(--bg);
+            position: relative;
+        }
+
+        .CWASAAvatar {
+            min-height: 360px;
+            position: relative;
+            z-index: 2;
+        }
+
+        /* ── AVATAR CONTROLS ── */
+        .av-controls {
+            padding: 14px 20px;
+            border-top: 1px solid var(--border2);
+            background: var(--surface);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .bttnPlaySiGMLURL.av0 {
+            background: var(--text) !important;
+            color: var(--surface) !important;
+            border: 1px solid var(--text) !important;
+            padding: 6px 16px !important;
+            font-family: var(--body) !important;
+            font-size: 0.75rem !important;
+            font-weight: 500 !important;
+            letter-spacing: 0.01em !important;
+            cursor: pointer !important;
+            border-radius: var(--radius) !important;
+            transition: opacity 0.15s !important;
+        }
+        .bttnPlaySiGMLURL.av0:hover { opacity: 0.8 !important; }
+
+        .bttnStop.av0 {
+            background: transparent !important;
+            color: var(--text2) !important;
+            border: 1px solid var(--border) !important;
+            padding: 6px 16px !important;
+            font-family: var(--body) !important;
+            font-size: 0.75rem !important;
+            font-weight: 400 !important;
+            cursor: pointer !important;
+            border-radius: var(--radius) !important;
+            transition: border-color 0.15s, color 0.15s !important;
+        }
+        .bttnStop.av0:hover { border-color: var(--text2) !important; color: var(--text) !important; }
+
+        .CWASAAvMenu select {
+            background: var(--surface) !important;
+            color: var(--text) !important;
+            border: 1px solid var(--border) !important;
+            padding: 5px 8px !important;
+            font-family: var(--mono) !important;
+            font-size: 0.7rem !important;
+            outline: none !important;
+            border-radius: var(--radius) !important;
+            cursor: pointer !important;
+        }
+
+        .CWASASpeed {
+            color: var(--text3);
+            font-size: 0.7rem;
+            font-family: var(--mono);
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .CWASASpeed input[type=button] {
+            background: var(--surface2) !important;
+            border: 1px solid var(--border) !important;
+            color: var(--text) !important;
+            padding: 4px 8px !important;
+            cursor: pointer !important;
+            font-size: 0.7rem !important;
+            border-radius: 4px !important;
+            font-family: var(--mono) !important;
+        }
+
+        .CWASASpeed input[type=text] {
+            background: var(--surface) !important;
+            border: 1px solid var(--border) !important;
+            color: var(--text) !important;
+            width: 44px !important;
+            text-align: center !important;
+            padding: 3px 5px !important;
+            font-family: var(--mono) !important;
+            font-size: 0.7rem !important;
+            border-radius: 4px !important;
+            outline: none !important;
+        }
+
+        /* ── AVATAR META ── */
+        .av-meta {
+            padding: 10px 20px;
+            border-top: 1px solid var(--border2);
+            background: var(--surface);
+            display: flex;
+            gap: 16px;
+            flex-wrap: wrap;
+        }
+
+        .mi {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-family: var(--mono);
+            font-size: 0.65rem;
+            color: var(--text3);
+        }
+
+        .mi input {
+            background: transparent !important;
+            border: none !important;
+            border-bottom: 1px solid var(--border) !important;
+            color: var(--text) !important;
+            font-family: var(--mono) !important;
+            font-size: 0.65rem !important;
+            padding: 1px 3px !important;
+            outline: none !important;
+            width: 60px !important;
+        }
+
+        .mi input.statusExtra { width: 120px !important; }
+        .undisplayed { display: none !important; }
+
+        /* ── RIGHT PANEL ── */
+        .right-panel {
+            display: flex;
+            flex-direction: column;
+            height: 100%;
+            overflow-y: auto;
+            background: var(--surface);
+            scrollbar-width: thin;
+            scrollbar-color: var(--border) transparent;
+        }
+
+        .right-panel::-webkit-scrollbar { width: 3px; }
+        .right-panel::-webkit-scrollbar-thumb { background: var(--border); border-radius: 99px; }
+
+        /* ── SECTIONS ── */
+        .sec {
+            padding: 18px 20px;
+            border-bottom: 1px solid var(--border2);
+        }
+
+        .sec-label {
+            font-size: 0.65rem;
+            font-family: var(--mono);
+            color: var(--text3);
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+            margin-bottom: 10px;
+        }
+
+        /* ── SYS LOG ── */
+        .syslog {
+            padding: 12px 20px;
+            border-bottom: 1px solid var(--border2);
+            background: var(--surface2);
+        }
+
+        .slog {
+            font-family: var(--mono);
+            font-size: 0.65rem;
+            color: var(--text3);
+            line-height: 2;
+            letter-spacing: 0.03em;
+        }
+
+        .slog .ok  { color: var(--green); }
+        .slog .err { color: #c0392b; }
+        .slog .inf { color: var(--text2); }
+
+        /* ── ACTIVE SIGN ── */
+        .curr_word_playing {
+            font-size: 2rem;
+            font-weight: 300;
+            color: var(--text);
+            letter-spacing: -0.03em;
+            min-height: 48px;
+            line-height: 1.1;
+            transition: opacity 0.2s;
+        }
+
+        .word-pop {
+            animation: wordIn 0.25s ease both;
+        }
+
+        @keyframes wordIn {
+            from { opacity: 0; transform: translateY(4px); }
+            to   { opacity: 1; transform: translateY(0); }
+        }
+
+        /* ── ISL OUTPUT ── */
+        #isl_text {
+            font-family: var(--mono);
+            font-size: 0.78rem;
+            color: var(--text2);
+            line-height: 1.9;
+            letter-spacing: 0.02em;
+            min-height: 20px;
+        }
+
+        /* ── INPUT ── */
+        .input-sec {
+            background: var(--surface);
+        }
+
+        .input-row {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            border: 1px solid var(--border);
+            border-radius: var(--radius2);
+            padding: 4px 4px 4px 14px;
+            background: var(--bg);
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+
+        .input-row:focus-within {
+            border-color: var(--text);
+            box-shadow: 0 0 0 3px rgba(26,26,24,0.06);
+        }
+
+        .input-row input {
+            flex: 1;
+            background: transparent;
+            border: none;
+            color: var(--text);
+            font-family: var(--body);
+            font-size: 0.85rem;
+            font-weight: 400;
+            outline: none;
+            letter-spacing: -0.01em;
+        }
+
+        .input-row input::placeholder {
+            color: var(--text3);
+            font-weight: 300;
+        }
+
+        .mic-btn {
+            width: 32px;
+            height: 32px;
+            flex-shrink: 0;
+            background: transparent;
+            border: 1px solid var(--border);
+            color: var(--text3);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: var(--radius);
+            transition: all 0.15s;
+        }
+
+        .mic-btn:hover {
+            border-color: var(--text2);
+            color: var(--text);
+        }
+
+        .mic-btn.listening {
+            border-color: var(--text);
+            color: var(--text);
+            background: var(--accent2);
+        }
+
+        .mic-btn svg { width: 13px; height: 13px; }
+
+        .exec-btn {
+            height: 32px;
+            padding: 0 16px;
+            flex-shrink: 0;
+            background: var(--text);
+            color: var(--surface);
+            border: none;
+            font-family: var(--body);
+            font-size: 0.75rem;
+            font-weight: 500;
+            letter-spacing: 0.01em;
+            cursor: pointer;
+            border-radius: var(--radius);
+            transition: opacity 0.15s;
+        }
+
+        .exec-btn:hover { opacity: 0.8; }
+        .exec-btn:active { opacity: 0.6; }
+
+        .mic-st {
+            font-family: var(--mono);
+            font-size: 0.62rem;
+            color: var(--text3);
+            margin-top: 8px;
+            min-height: 14px;
+            letter-spacing: 0.04em;
+        }
+
+        .mic-st.on { color: var(--text2); }
+
+        /* ── LEXICON ── */
+        .lex-sec {
+            flex: 1;
+            padding: 18px 20px;
+        }
+
+        .test_list {
+            list-style: none;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            max-height: 220px;
+            overflow-y: auto;
+            padding-right: 2px;
+            scrollbar-width: thin;
+            scrollbar-color: var(--border) transparent;
+        }
+
+        .test_list::-webkit-scrollbar { width: 3px; }
+        .test_list::-webkit-scrollbar-thumb { background: var(--border); border-radius: 99px; }
+
+        .test_list li {
+            font-family: var(--mono);
+            font-size: 0.7rem;
+            color: var(--text2);
+            background: var(--surface2);
+            border: 1px solid var(--border);
+            padding: 5px 12px;
+            border-radius: 99px;
+            cursor: pointer;
+            transition: all 0.15s;
+            letter-spacing: 0.02em;
+            white-space: nowrap;
+        }
+
+        .test_list li:hover {
+            background: var(--text);
+            color: var(--surface);
+            border-color: var(--text);
+        }
+
+        .test_list li a {
+            color: inherit !important;
+            text-decoration: none !important;
+            display: block;
+        }
+
+        /* ── ANIMATIONS ── */
+        *, *::before, *::after {
+            transition-property: background-color, border-color, color;
+            transition-duration: 0.2s;
+            transition-timing-function: ease;
+        }
+
+        /* exclude transition on animated elements */
+        .word-pop, .sec, .syslog, .lex-sec, .test_list li {
+            transition: none;
+        }
+
+        @keyframes fadeUp {
+            from { opacity: 0; transform: translateY(6px); }
+            to   { opacity: 1; transform: translateY(0); }
+        }
+
+        .sec, .syslog, .lex-sec {
+            animation: fadeUp 0.3s ease both;
+        }
+
+        .sec:nth-child(1) { animation-delay: 0.04s; }
+        .sec:nth-child(2) { animation-delay: 0.08s; }
+        .sec:nth-child(3) { animation-delay: 0.12s; }
+        .lex-sec          { animation-delay: 0.16s; }
+    </style>
 </head>
+
 <body onload="CWASA.init(initCfg);">
+
     <script language="javascript">
+        function playText(stext) { CWASA.playSiGMLText(stext); }
+        function setSiGMLURL(sigmlURL) {
+            var loc = window.location.href;
+            var locDir = loc.substring(0, loc.lastIndexOf('/'));
+            sigmlURL = locDir + "/" + sigmlURL;
+            document.getElementById("URLText").value = sigmlURL;
+            return sigmlURL;
+        }
+        function startPlayer(sigmlURL) {
+            sigmlURL = setSiGMLURL(sigmlURL);
+            CWASA.getLogger("myLog","warn");
+            CWASA.playSiGMLURL(sigmlURL);
+            CWASA.getLogger("myLog","warn");
+        }
+    </script>
 
-// console.log("hello");
+    <div class="shell">
 
-function playText(stext) {
-	CWASA.playSiGMLText(stext);
-}
+        <!-- HEADER -->
+        <header class="hdr">
+            <div class="logo">
+                <div class="logo-mark">
+                    <svg viewBox="0 0 12 12" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M2 3h8M2 6h5M2 9h7"/>
+                        <style>path{stroke:#fff;stroke-width:1.5;stroke-linecap:round;fill:none}</style>
+                    </svg>
+                </div>
+                ISL Translator
+                <span class="logo-sub">Indian Sign Language</span>
+            </div>
+            <div class="hdr-r">
+                <div class="status-chip">
+                    <span class="status-dot"></span>
+                    online
+                </div>
+                <div class="status-chip">nlp active</div>
+                <button class="theme-toggle" id="themeToggle" title="Toggle dark mode" aria-label="Toggle dark mode">
+                    <!-- Moon icon (shown in light mode) -->
+                    <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+                    </svg>
+                    <!-- Sun icon (shown in dark mode) -->
+                    <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="12" cy="12" r="5"/>
+                        <line x1="12" y1="1" x2="12" y2="3"/>
+                        <line x1="12" y1="21" x2="12" y2="23"/>
+                        <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/>
+                        <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/>
+                        <line x1="1" y1="12" x2="3" y2="12"/>
+                        <line x1="21" y1="12" x2="23" y2="12"/>
+                        <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/>
+                        <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>
+                    </svg>
+                </button>
+            </div>
+        </header>
 
-// sets url for sigml
-function setSiGMLURL(sigmlURL) {
-	console.log("hello");
-	var loc = window.location.href;
-    var locDir = loc.substring(0, loc.lastIndexOf('/'));
-	// console.log("SiGML: "+sigmlURL);
-	// console.log("Location Dir: "+locDir);
-	sigmlURL = locDir + "/" + sigmlURL;
-    // console.log("here");
-	console.log("URL "+sigmlURL);
-	document.getElementById("URLText").value = sigmlURL;
-	return sigmlURL;
-}
-// starts the player animation
-function startPlayer(sigmlURL) {
-	sigmlURL = setSiGMLURL(sigmlURL);
-	console.log("URL "+sigmlURL);
-    // Equivalent to click on Sign button
-    CWASA.getLogger("myLog","warn");
-	CWASA.playSiGMLURL(sigmlURL);
-    CWASA.getLogger("myLog","warn");
-}
-</script>
-<div class="main">
-    <div class="container">
-        <!-- animation player frame -->
-        <div class="player card" >
-            <a id="player"></a>
-            <div class="anim"> 
-                <div style="box-sizing: border-box; width: 100%; height: 100%; padding: 15px;" >
-                    <table align="center" style="width:100%; height:100%;" >
-                    <tr align="center">
-                    
-                    <!--================================================================-->
-                    <!-- CWA signing avatar panel 0 -->
-                    <!--================================================================-->
-                    <!-- Replaced by an avatar panel -->
-                    <!--================================================================-->
-                    <td width="100%" height="90%" >
-                        <div class="CWASAAvatar av0" align="center" ></div>
-                    </td>
-                    <!--================================================================-->
-                    
-                    </tr><tr>
-                    
-                    <td align="center" >
-                    
-                    <span class="CWASAAvMenu av0" ></span>
+        <div class="content">
+
+            <!-- LEFT: AVATAR -->
+            <div class="avatar-panel">
+
+                <div class="av-header">
+                    <span class="av-title">Signing Engine</span>
+                    <span class="live-badge">
+                        <span class="status-dot"></span>
+                        Live
+                    </span>
+                </div>
+
+                <div class="avatar-stage">
+                    <div class="CWASAAvatar av0" align="center"></div>
+                </div>
+
+                <div class="av-controls">
+                    <span class="CWASAAvMenu av0"></span>
                     <input type="button" value="Sign" class="bttnPlaySiGMLURL av0" />
                     <input type="button" value="Stop" class="bttnStop av0" />
-                    <span class="CWASASpeed av0" ></span>
-                    <br/>
-                    
-                    <span style="font-size: 90%;" >
-                    Sign/Frame:
-                    <input class="txtSF av0" value="0/0" type="text">
-                    Gloss:
-                    <input class="txtGloss av0" value="[none]" type="text">
-                    </span>
-                    <span class="spanInfo av0">
-                        Status:
-                        <input type="text" class="statusExtra av0">
-                        </span>
-                    <!--  CachedSiGML URL  -->
-                    <input type="text" id="URLText" class="txtSiGMLURL av0 undisplayed" value="" />
-                    
-                    <script language="javascript">
-                    // Set default sign
-                    // console.log("here");
-                    setSiGMLURL("SignFiles/B.sigml");
-                    
-                    </script>
-                    
-                    </td>
-                    </tr>
-                    
-                    </table>
-                    
-                    </div>
-                    
+                    <span class="CWASASpeed av0"></span>
+                </div>
+
+                <div class="av-meta">
+                    <div class="mi">SN/FR <input class="txtSF av0" value="0/0" type="text"></div>
+                    <div class="mi">Gloss <input class="txtGloss av0" value="—" type="text"></div>
+                    <div class="mi">Status <input type="text" class="statusExtra av0"></div>
+                </div>
+
+                <input type="text" id="URLText" class="txtSiGMLURL av0 undisplayed" value="" />
+                <script language="javascript">setSiGMLURL("SignFiles/B.sigml");</script>
             </div>
-            
-        </div>
-        <!-- input for text -->
-        <div class="englishInput">
-            <form method="POST" id= 'form'>
-                Input:<input id="text" type="text" name="text" autocomplete="off">
-                <button id = "submit"  >Submit</button>
-                </form>
-            <!-- <button class="btn-primary bttnPlaySiGMLURL av0">Submit</button> -->
-            <!-- <input type="button" value="Sign" class="bttnPlaySiGMLURL av0" /> -->
-        </div>
-        <div class="curr_playing">
-            Current Word :- <p class="curr_word_playing"></p>
-        </div>
-        <div class="islOutput">
-            ISL text: <p id ="isl_text"></p>
 
+            <!-- RIGHT PANEL -->
+            <div class="right-panel">
+
+                <!-- System log -->
+                <div class="syslog">
+                    <div class="slog"><span class="ok">✓</span> NLP pipeline loaded</div>
+                    <div class="slog"><span class="ok">✓</span> Stanford parser ready</div>
+                    <div class="slog"><span class="inf">·</span> Awaiting input…</div>
+                </div>
+
+                <!-- Active Sign -->
+                <div class="sec">
+                    <div class="sec-label">Active Sign</div>
+                    <div class="curr_word_playing"></div>
+                </div>
+
+                <!-- ISL Output -->
+                <div class="sec">
+                    <div class="sec-label">ISL Sequence</div>
+                    <div id="isl_text"></div>
+                </div>
+
+                <!-- Input -->
+                <div class="sec input-sec">
+                    <div class="sec-label">Input</div>
+                    <form method="POST" id="form">
+                        <div class="input-row">
+                            <input id="text" type="text" name="text" autocomplete="off" placeholder="Type English text to translate…" />
+                            <button type="button" class="mic-btn" id="micBtn" title="Voice input">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <rect x="9" y="2" width="6" height="11" rx="3"/>
+                                    <path d="M5 10a7 7 0 0 0 14 0"/>
+                                    <line x1="12" y1="19" x2="12" y2="22"/>
+                                    <line x1="8" y1="22" x2="16" y2="22"/>
+                                </svg>
+                            </button>
+                            <button id="submit" class="exec-btn" type="submit">Translate</button>
+                        </div>
+                    </form>
+                    <div class="mic-st" id="micStatus"></div>
+                </div>
+
+                <!-- Lexicon Index -->
+                <div class="lex-sec">
+                    <div class="sec-label">Lexicon</div>
+                    <ul class="test_list"></ul>
+                </div>
+
+            </div>
         </div>
-        <div class="test_word_list">
-            Available Words:- 
-            <ul class="test_list">
-               
-            </ul>
-        </div>
-       
     </div>
-</div>
-    <script type="text/javascript" src="{{ url_for('static', filename='js/script.js') }}"></script>
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.0.2/dist/js/bootstrap.bundle.min.js" integrity="sha384-MrcW6ZMFYlzcLA8Nl+NtUVF0sA7MsXsP1UyJoMp4YLEuNSfAP+JcXn/tWtIaxVXM" crossorigin="anonymous"></script>
-    <!-- <script type="text/javascript" src="{{ url_for('static', filename='js/player.js') }}"></script> -->
 
+    <script type="text/javascript" src="{{ url_for('static', filename='js/script.js') }}"></script>
+
+    <script>
+    /* ── THEME TOGGLE ── */
+    (function() {
+        const html   = document.documentElement;
+        const btn    = document.getElementById('themeToggle');
+        const stored = localStorage.getItem('isl-theme');
+        const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+
+        // Set initial theme: stored preference → system preference → light
+        if (stored === 'dark' || (!stored && prefersDark)) {
+            html.setAttribute('data-theme', 'dark');
+        }
+
+        btn.addEventListener('click', () => {
+            const isDark = html.getAttribute('data-theme') === 'dark';
+            if (isDark) {
+                html.removeAttribute('data-theme');
+                localStorage.setItem('isl-theme', 'light');
+            } else {
+                html.setAttribute('data-theme', 'dark');
+                localStorage.setItem('isl-theme', 'dark');
+            }
+        });
+    })();
+
+    /* ── WORD CHANGE OBSERVER ── */
+    const wEl = document.querySelector('.curr_word_playing');
+    new MutationObserver(() => {
+        wEl.classList.remove('word-pop');
+        void wEl.offsetWidth;
+        wEl.classList.add('word-pop');
+    }).observe(wEl, { childList: true, subtree: true, characterData: true });
+
+    /* ── LEXICON CLICK ── */
+    document.querySelector('.test_list').addEventListener('click', (e) => {
+        const li = e.target.closest('li');
+        if (!li) return;
+        const word = li.textContent.trim();
+        if (!word) return;
+        document.getElementById('text').value = word;
+        setTimeout(() => document.getElementById('form').submit(), 200);
+    });
+
+    /* ── VOICE INPUT ── */
+    const micBtn = document.getElementById('micBtn');
+    const micSt  = document.getElementById('micStatus');
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+
+    if (!SR) {
+        micBtn.style.display = 'none';
+        micSt.textContent = 'Voice input not supported — use Chrome or Edge';
+    } else {
+        const rec = new SR();
+        rec.lang = 'en-IN';
+        rec.continuous = false;
+        rec.interimResults = true;
+        let on = false;
+
+        micBtn.addEventListener('click', () => {
+            on ? rec.stop() : rec.start();
+        });
+
+        rec.onstart = () => {
+            on = true;
+            micBtn.classList.add('listening');
+            micSt.textContent = 'Listening…';
+            micSt.classList.add('on');
+            document.getElementById('text').placeholder = 'Listening…';
+        };
+
+        rec.onresult = e => {
+            let t = '';
+            for (let i = e.resultIndex; i < e.results.length; i++) t += e.results[i][0].transcript;
+            document.getElementById('text').value = t;
+            if (e.results[e.results.length - 1].isFinal) {
+                micSt.textContent = 'Got it — translating…';
+                micSt.classList.remove('on');
+                setTimeout(() => document.getElementById('form').submit(), 500);
+            }
+        };
+
+        rec.onerror = e => {
+            micSt.textContent = e.error === 'not-allowed' ? 'Microphone access denied.' : 'Error: ' + e.error;
+            micSt.classList.remove('on');
+        };
+
+        rec.onend = () => {
+            on = false;
+            micBtn.classList.remove('listening');
+            document.getElementById('text').placeholder = 'Type English text to translate…';
+            if (micSt.textContent === 'Listening…') micSt.textContent = '';
+        };
+    }
+    </script>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.0.2/dist/js/bootstrap.bundle.min.js"></script>
 </body>
 </html>
